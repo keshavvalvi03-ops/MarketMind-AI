@@ -1,0 +1,60 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: marketmind-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-marketmind}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-marketmind}
+      POSTGRES_DB: ${POSTGRES_DB:-marketmind}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-marketmind} -d ${POSTGRES_DB:-marketmind}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: ./backend
+    container_name: marketmind-api
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-marketmind}:${POSTGRES_PASSWORD:-marketmind}@db:5432/${POSTGRES_DB:-marketmind}
+      BACKEND_CORS_ORIGINS: ${BACKEND_CORS_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173,http://localhost:5174,http://127.0.0.1:5174}
+      ENVIRONMENT: development
+      LLM_PROVIDER: ${LLM_PROVIDER:-}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-30720}
+      UPLOAD_CHUNK_SIZE_MB: ${UPLOAD_CHUNK_SIZE_MB:-16}
+      MAX_UPLOAD_RECORDS: ${MAX_UPLOAD_RECORDS:-0}
+      STORAGE_DIR: /data/marketmind
+      TEMP_DIR: /tmp/marketmind
+      STORAGE_QUOTA_GB: ${STORAGE_QUOTA_GB:-100}
+      MIN_FREE_DISK_MB: ${MIN_FREE_DISK_MB:-1024}
+      MAX_CONCURRENT_JOBS: ${MAX_CONCURRENT_JOBS:-2}
+      PROCESSING_MEMORY_LIMIT_MB: ${PROCESSING_MEMORY_LIMIT_MB:-2048}
+      PROCESSING_THREADS: ${PROCESSING_THREADS:-4}
+      REQUEST_TIMEOUT_SECONDS: ${REQUEST_TIMEOUT_SECONDS:-300}
+    ports:
+      - "${BACKEND_PORT:-8000}:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - ./backend:/app
+      - marketmind_data:/data/marketmind
+      - marketmind_tmp:/tmp/marketmind
+    command: >
+      sh -c "alembic upgrade head &&
+             uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload --timeout-keep-alive ${REQUEST_TIMEOUT_SECONDS:-300}"
+
+volumes:
+  pgdata:
+  marketmind_data:
+  marketmind_tmp:

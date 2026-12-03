@@ -1,0 +1,36 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    @apply bg-surface text-ink antialiased;
+  }
+  :focus-visible {
+    @apply outline-none ring-2 ring-tide-500 ring-offset-2 ring-offset-surface;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@layer components {
+  .panel {
+    @apply rounded-panel border border-surface-line bg-surface-raised p-5 shadow-panel;
+  }
+  .btn-primary {
+    @apply inline-flex items-center rounded-md bg-tide-600 px-4 py-2 text-sm font-semibold text-white
+           hover:bg-tide-700 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-secondary {
+    @apply inline-flex items-center rounded-md border border-surface-line bg-surface-raised px-4 py-2 text-sm font-semibold
+           text-ink hover:border-tide-500 hover:text-tide-700 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-ghost {
+    @apply inline-flex items-center rounded-md px-3 py-2 text-sm font-medium text-ink-soft
+           hover:bg-surface hover:text-ink disabled:cursor-not-allowed disabled:opacity-50;
+  }
+}
